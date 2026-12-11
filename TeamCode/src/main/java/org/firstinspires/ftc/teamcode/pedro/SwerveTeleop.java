@@ -16,6 +16,7 @@ public class SwerveTeleop extends LinearOpMode {
     }
 
     driveState driverState = driveState.driving;
+    double intakePower = 0;
 
     public void runOpMode() {
         Robot.init(hardwareMap);
@@ -56,7 +57,28 @@ public class SwerveTeleop extends LinearOpMode {
                     -gamepad1.left_stick_x * speed,
                     -gamepad1.right_stick_x * speed);
 
+            // dpad up: shoot (back off, spin up, feed). dpad down: cancel
+            if (gamepad1.dpad_up) {
+                Robot.startShot();
+            }
+            if (gamepad1.dpad_down) {
+                Robot.cancelShot();
+            }
+
+            // y: intake on, a: intake off
+            if (gamepad1.y) {
+                intakePower = Intake.INTAKE_POWER;
+            }
+            if (gamepad1.a) {
+                intakePower = 0;
+            }
+            Robot.setIntakePower(intakePower);
+
+            Robot.updateShooter();
+
             telemetry.addData("Drive", driverState);
+            telemetry.addData("Shot", Robot.getShotState());
+            telemetry.addData("Shooter velocity", "%.0f / %.0f ticks/s", Robot.shooter.getVelocity(), Shooter.TARGET_VELOCITY);
             telemetry.addData("Heading", "%.1f deg", Math.toDegrees(Robot.getHeading()));
             telemetry.addData("Loop", "%.1f ms", loopTimer.milliseconds());
             loopTimer.reset();

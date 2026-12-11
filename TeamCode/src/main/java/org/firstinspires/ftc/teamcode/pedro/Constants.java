@@ -23,10 +23,10 @@ public class Constants {
 
     // ================= Swerve pods =================
     // Hardware names, same as Robot.java
-    public static final String FL_MOTOR = "frontLeft",  FL_SERVO = "frontLeftServo",  FL_ENCODER = "frontLeftLamprey";
-    public static final String FR_MOTOR = "frontRight", FR_SERVO = "frontRightServo", FR_ENCODER = "frontRightLamprey";
-    public static final String BL_MOTOR = "backLeft",   BL_SERVO = "backLeftServo",   BL_ENCODER = "backLeftLamprey";
-    public static final String BR_MOTOR = "backRight",  BR_SERVO = "backRightServo",  BR_ENCODER = "backRightLamprey";
+    public static final String FL_MOTOR = "frontLeft",  FL_SERVO = "frontLeftServo",  FL_ENCODER = "frontLeftEncoder";
+    public static final String FR_MOTOR = "frontRight", FR_SERVO = "frontRightServo", FR_ENCODER = "frontRightEncoder";
+    public static final String BL_MOTOR = "backLeft",   BL_SERVO = "backLeftServo",   BL_ENCODER = "backLeftEncoder";
+    public static final String BR_MOTOR = "backRight",  BR_SERVO = "backRightServo",  BR_ENCODER = "backRightEncoder";
 
     // Distance from robot center to each pod, in inches. Wheel centers are 200mm x 200mm apart (L and W in Robot.java)
     public static final double POD_FORWARD = 3.94;

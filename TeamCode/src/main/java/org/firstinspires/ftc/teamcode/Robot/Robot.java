@@ -68,10 +68,10 @@ public class Robot {
         backLeftServo = hardwareMap.get(CRServo.class, "backLeftServo");
         backRightServo = hardwareMap.get(CRServo.class, "backRightServo");
 
-        frontLeftEncoder = hardwareMap.get(AnalogInput.class, "frontLeftLamprey");
-        frontRightEncoder = hardwareMap.get(AnalogInput.class, "frontRightLamprey");
-        backLeftEncoder = hardwareMap.get(AnalogInput.class, "backLeftLamprey");
-        backRightEncoder = hardwareMap.get(AnalogInput.class, "backRightLamprey");
+        frontLeftEncoder = hardwareMap.get(AnalogInput.class, "frontLeftEncoder");
+        frontRightEncoder = hardwareMap.get(AnalogInput.class, "frontRightEncoder");
+        backLeftEncoder = hardwareMap.get(AnalogInput.class, "backLeftEncoder");
+        backRightEncoder = hardwareMap.get(AnalogInput.class, "backRightEncoder");
 
         intake = hardwareMap.get(DcMotor.class, "intake");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");

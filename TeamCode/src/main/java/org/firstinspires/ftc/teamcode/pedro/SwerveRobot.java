@@ -9,6 +9,7 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.swerve.TeamSwerve;
@@ -17,8 +18,8 @@ import com.pedropathing.revhub.drivetrains.CoaxialPod;
 import java.util.List;
 
 /**
- * Hardware for the swerve robot, like Robot.java. Add subsystems (turret, shooter, intake)
- * as fields here and init them in init(), the same way Shooter.java works.
+ * Hardware for the swerve robot, like Robot.java. Each subsystem (Shooter, Intake, later Turret)
+ * is its own class, created here and set up in init().
  */
 public class SwerveRobot {
     public CoaxialPod[] pods;          // FL, FR, BL, BR
@@ -28,8 +29,26 @@ public class SwerveRobot {
     public boolean fieldCentric = true;
     private List<LynxModule> hubs;
 
-    // Subsystems go here, e.g.
-    // public Turret turret = new Turret();
+    // Subsystems. Add more (turret) the same way
+    public Shooter shooter = new Shooter();
+    public Intake intake = new Intake();
+
+    // Shot sequence: back the shooter off, spin up, then feed with the intake
+    public static final double BACK_OFF_POWER = -0.4;
+    public static final double BACK_OFF_TIME = 1;    // seconds
+    public static final double SPIN_UP_TIMEOUT = 2.5; // feed anyway if it never reaches speed
+    public static final double FEED_TIME = 4;        // seconds
+
+    public enum shotState {
+        idle,
+        backwards,
+        spinUp,
+        feed
+    }
+
+    private shotState currentShotState = shotState.idle;
+    private final ElapsedTime shotTimer = new ElapsedTime();
+    private double driverIntakePower = 0;
 
     public void init(HardwareMap hardwareMap) {
         // Read every sensor on a hub in one transaction per loop. update() clears the cache
@@ -50,7 +69,8 @@ public class SwerveRobot {
             follower = new Follower(Constants.localizer(hardwareMap), swerve, Constants.algorithm());
         }
 
-        // turret.init(hardwareMap);
+        shooter.init(hardwareMap);
+        intake.init(hardwareMap);
     }
 
     /** Call once at the start of every loop, before reading any sensors. */
@@ -97,5 +117,66 @@ public class SwerveRobot {
         } else {
             imu.resetYaw();
         }
+    }
+
+    // ================= Shooting =================
+    // Nothing here waits in a loop, so it works in teleop and while auto follows a path.
+    // Call updateShooter() once every loop
+
+    /** Starts the shot sequence. Does nothing if a shot is already going. */
+    public void startShot() {
+        if (currentShotState == shotState.idle) {
+            shotTimer.reset();
+            currentShotState = shotState.backwards;
+        }
+    }
+
+    public void cancelShot() {
+        currentShotState = shotState.idle;
+    }
+
+    public boolean isShooting() {
+        return currentShotState != shotState.idle;
+    }
+
+    public shotState getShotState() {
+        return currentShotState;
+    }
+
+    /** Intake power for when the shot sequence isn't feeding. */
+    public void setIntakePower(double power) {
+        driverIntakePower = power;
+    }
+
+    /** Runs the shot sequence. Also runs the intake, since feeding uses it. */
+    public void updateShooter() {
+        switch (currentShotState) {
+            case idle:
+                shooter.setPower(0);
+                break;
+            case backwards:
+                shooter.setPower(BACK_OFF_POWER);
+                if (shotTimer.seconds() >= BACK_OFF_TIME) {
+                    shotTimer.reset();
+                    currentShotState = shotState.spinUp;
+                }
+                break;
+            case spinUp:
+                shooter.setVelocity(Shooter.TARGET_VELOCITY);
+                if (shooter.atSpeed() || shotTimer.seconds() >= SPIN_UP_TIMEOUT) {
+                    shotTimer.reset();
+                    currentShotState = shotState.feed;
+                }
+                break;
+            case feed:
+                shooter.setVelocity(Shooter.TARGET_VELOCITY);
+                if (shotTimer.seconds() >= FEED_TIME) {
+                    currentShotState = shotState.idle;
+                }
+                break;
+        }
+
+        // The feed state controls the intake while it's feeding
+        intake.setPower(currentShotState == shotState.feed ? Intake.FEED_POWER : driverIntakePower);
     }
 }

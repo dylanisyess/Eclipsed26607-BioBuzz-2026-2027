@@ -27,7 +27,7 @@ import com.qualcomm.robotcore.util.Range;
 public class AxonEncoderTest extends LinearOpMode {
 
     private static final String SERVO_NAME = "frontLeftServo";
-    private static final String ENCODER_NAME = "frontLeftLamprey";
+    private static final String ENCODER_NAME = "frontLeftEncoder";
     private static final double STEP = 0.05;
 
     @Override
