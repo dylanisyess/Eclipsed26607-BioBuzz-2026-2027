@@ -10,6 +10,7 @@ import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.CoaxialPod;
 import com.pedropathing.revhub.drivetrains.CoaxialPodConfig;
 import com.pedropathing.revhub.drivetrains.SwerveConfig;
+import com.pedropathing.revhub.drivetrains.SwervePod;
 import com.pedropathing.revhub.localizers.OctoQuadConfig;
 import com.pedropathing.revhub.localizers.OctoQuadLocalizer;
 import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
@@ -17,6 +18,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.pedro.swerve.PositionServoPod;
 import org.firstinspires.ftc.teamcode.pedro.swerve.TeamSwerve;
 
 public class Constants {
@@ -92,8 +94,13 @@ public class Constants {
         });
     }
 
-    /** The four pods in order FL, FR, BL, BR. */
-    public static CoaxialPod[] pods(HardwareMap hw) {
+    /** The four pods in order FL, FR, BL, BR, for whichever servo mode is selected. */
+    public static SwervePod[] pods(HardwareMap hw) {
+        return USE_POSITION_SERVOS ? positionPods(hw) : coaxialPods(hw);
+    }
+
+    /** Continuous rotation pods. Steering ports must be "Continuous Rotation Servo" in the config. */
+    public static CoaxialPod[] coaxialPods(HardwareMap hw) {
         return new CoaxialPod[] {
                 new CoaxialPod(hw, pod("frontLeft",  FL_MOTOR, FL_SERVO, FL_ENCODER, FL_DRIVE,  POD_FORWARD, -POD_RIGHT, FL_OFFSET_RAD)),
                 new CoaxialPod(hw, pod("frontRight", FR_MOTOR, FR_SERVO, FR_ENCODER, FR_DRIVE,  POD_FORWARD,  POD_RIGHT, FR_OFFSET_RAD)),
@@ -103,8 +110,54 @@ public class Constants {
     }
 
     /** Swerve built from pods you already made. Use this when you also need the pods (calibration). */
-    public static TeamSwerve swerve(HardwareMap hw, CoaxialPod[] pods) {
+    public static TeamSwerve swerve(HardwareMap hw, SwervePod[] pods) {
         return new TeamSwerve(hw, swerveConfig, pods);
+    }
+
+    // ================= TEMPORARY: Axons in position (servo) mode =================
+    // Until the Axons are programmed to continuous rotation. Steering ports must be "Servo" in the config.
+    // Set to false (and change the ports back to "Continuous Rotation Servo") once they're programmed
+    public static final boolean USE_POSITION_SERVOS = true;
+
+    // From PositionSwerveCalibration
+    public static double SERVO_RANGE_DEG = 300;   // wheel degrees from servo position 0 to 1
+    public static double SERVO_POSITION_SIGN = 1; // +1 if raising the position turns the wheel counterclockwise (looking down)
+    public static double FL_FORWARD_POSITION = 0.5; // servo position that points each wheel straight forward
+    public static double FR_FORWARD_POSITION = 0.5;
+    public static double BL_FORWARD_POSITION = 0.5;
+    public static double BR_FORWARD_POSITION = 0.5;
+    // Set false if the robot drives slowly because the encoder angles don't match where the wheels point
+    public static boolean POSITION_PODS_USE_ENCODER = true;
+
+    private static PositionServoPod positionPod(HardwareMap hw, String name, String motor, String servo, String encoder,
+                                                Direction driveDirection, double forward, double right,
+                                                double forwardPosition, double encoderOffsetRad) {
+        PositionServoPod.Config c = new PositionServoPod.Config();
+        c.name = name;
+        c.motorName = motor;
+        c.servoName = servo;
+        c.encoderName = encoder;
+        c.driveDirection = driveDirection;
+        c.offset = Vector2D.cartesian(forward, right * POD_Y_SIGN);
+        c.forwardPosition = forwardPosition;
+        c.rangeDeg = SERVO_RANGE_DEG;
+        c.positionSign = SERVO_POSITION_SIGN;
+        c.useEncoder = POSITION_PODS_USE_ENCODER;
+        // Same encoder settings as the continuous rotation pods
+        c.encoderOffsetRad = encoderOffsetRad;
+        c.encoderReversed = ENCODER_REVERSED;
+        c.encoderMinVolts = ENCODER_MIN_VOLTS;
+        c.encoderMaxVolts = ENCODER_MAX_VOLTS;
+        return new PositionServoPod(hw, c);
+    }
+
+    public static PositionServoPod[] positionPods(HardwareMap hw) {
+        return new PositionServoPod[] {
+                positionPod(hw, "frontLeft",  FL_MOTOR, FL_SERVO, FL_ENCODER, FL_DRIVE,  POD_FORWARD, -POD_RIGHT, FL_FORWARD_POSITION, FL_OFFSET_RAD),
+                positionPod(hw, "frontRight", FR_MOTOR, FR_SERVO, FR_ENCODER, FR_DRIVE,  POD_FORWARD,  POD_RIGHT, FR_FORWARD_POSITION, FR_OFFSET_RAD),
+                positionPod(hw, "backLeft",   BL_MOTOR, BL_SERVO, BL_ENCODER, BL_DRIVE, -POD_FORWARD, -POD_RIGHT, BL_FORWARD_POSITION, BL_OFFSET_RAD),
+                positionPod(hw, "backRight",  BR_MOTOR, BR_SERVO, BR_ENCODER, BR_DRIVE, -POD_FORWARD,  POD_RIGHT, BR_FORWARD_POSITION, BR_OFFSET_RAD),
+        };
     }
 
     public static TeamSwerve swerve(HardwareMap hw) {

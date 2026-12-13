@@ -13,7 +13,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.swerve.TeamSwerve;
-import com.pedropathing.revhub.drivetrains.CoaxialPod;
+import com.pedropathing.revhub.drivetrains.SwervePod;
+import com.qualcomm.robotcore.hardware.DcMotor;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ import java.util.List;
  * is its own class, created here and set up in init().
  */
 public class SwerveRobot {
-    public CoaxialPod[] pods;          // FL, FR, BL, BR
+    public SwervePod[] pods;           // FL, FR, BL, BR
     public TeamSwerve swerve;
     public Follower follower;          // null until Constants.HAS_ODOMETRY is true
     public IMU imu;
@@ -55,6 +56,11 @@ public class SwerveRobot {
         hubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule hub : hubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
+
+        // Run mode carries over from the last OpMode, and Pedro's CoaxialPod doesn't set it
+        for (String name : new String[] {Constants.FL_MOTOR, Constants.FR_MOTOR, Constants.BL_MOTOR, Constants.BR_MOTOR}) {
+            hardwareMap.get(DcMotor.class, name).setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
 
         pods = Constants.pods(hardwareMap);

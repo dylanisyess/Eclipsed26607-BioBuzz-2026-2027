@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.pedro.swerve;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.AnalogInput;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.util.Range;
 
@@ -34,6 +35,7 @@ public class AxonEncoderTest extends LinearOpMode {
     public void runOpMode() {
         ServoImplEx servo = hardwareMap.get(ServoImplEx.class, SERVO_NAME);
         AnalogInput encoder = hardwareMap.get(AnalogInput.class, ENCODER_NAME);
+        DcMotor motor = hardwareMap.get(DcMotor.class, "frontLeft");
 
         double position = 0.5;
         boolean signalOn = true;
@@ -48,6 +50,9 @@ public class AxonEncoderTest extends LinearOpMode {
         servo.setPosition(position);
 
         while (opModeIsActive()) {
+
+            motor.setPower(gamepad1.left_stick_y);
+
             if (gamepad1.dpad_up && !lastUp) position += STEP;
             if (gamepad1.dpad_down && !lastDown) position -= STEP;
             if (gamepad1.a) position = 0;

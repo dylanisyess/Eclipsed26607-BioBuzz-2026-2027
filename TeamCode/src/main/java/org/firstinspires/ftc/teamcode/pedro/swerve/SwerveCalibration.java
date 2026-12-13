@@ -13,7 +13,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.List;
 
 /**
- * Calibrate the swerve pods. Put the robot on a stand so the wheels are off the ground.
+ * Calibrate the swerve pods with the Axons in CONTINUOUS ROTATION mode
+ * (Constants.USE_POSITION_SERVOS = false). For position mode use PositionSwerveCalibration.
+ * Put the robot on a stand so the wheels are off the ground.
  *
  * Nothing pressed: steering is off, turn wheels by hand
  *   - turn one clockwise (from above). If its raw angle goes up, ENCODER_REVERSED = false
@@ -41,7 +43,15 @@ public class SwerveCalibration extends LinearOpMode {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
-        CoaxialPod[] pods = Constants.pods(hardwareMap);
+        if (Constants.USE_POSITION_SERVOS) {
+            telemetry.addLine("This is for continuous rotation Axons.");
+            telemetry.addLine("Constants.USE_POSITION_SERVOS is true, so use PositionSwerveCalibration.");
+            telemetry.update();
+            waitForStart();
+            return;
+        }
+
+        CoaxialPod[] pods = Constants.coaxialPods(hardwareMap);
         TeamSwerve swerve = Constants.swerve(hardwareMap, pods);
 
         AnalogInput[] encoders = {
