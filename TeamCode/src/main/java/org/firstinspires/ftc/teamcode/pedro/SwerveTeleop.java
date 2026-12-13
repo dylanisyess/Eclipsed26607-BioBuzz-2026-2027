@@ -23,6 +23,9 @@ public class SwerveTeleop extends LinearOpMode {
 
         telemetry.addData("Status", "Initialized");
         telemetry.addData("Heading from", Constants.HAS_ODOMETRY ? "OctoQuad" : "IMU");
+        if (Constants.MAX_DRIVE_POWER < 1) {
+            telemetry.addData("WARNING", "drive power limited to %.0f%% (Constants.MAX_DRIVE_POWER)", Constants.MAX_DRIVE_POWER * 100);
+        }
         telemetry.update();
         waitForStart();
 
@@ -54,7 +57,7 @@ public class SwerveTeleop extends LinearOpMode {
             // Pedro: +forward, +left, +counterclockwise
             Robot.drive(
                     -gamepad1.left_stick_y * speed,
-                    -gamepad1.left_stick_x * speed,
+                    gamepad1.left_stick_x * speed,
                     -gamepad1.right_stick_x * speed);
 
             // dpad up: shoot (back off, spin up, feed). dpad down: cancel
@@ -77,6 +80,9 @@ public class SwerveTeleop extends LinearOpMode {
             Robot.updateShooter();
 
             telemetry.addData("Drive", driverState);
+            if (Constants.MAX_DRIVE_POWER < 1) {
+                telemetry.addData("Drive power limit", "%.0f%%", Constants.MAX_DRIVE_POWER * 100);
+            }
             telemetry.addData("Shot", Robot.getShotState());
             telemetry.addData("Shooter velocity", "%.0f / %.0f ticks/s", Robot.shooter.getVelocity(), Shooter.TARGET_VELOCITY);
             telemetry.addData("Heading", "%.1f deg", Math.toDegrees(Robot.getHeading()));
