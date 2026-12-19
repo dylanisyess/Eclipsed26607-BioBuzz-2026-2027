@@ -22,7 +22,7 @@ public class SwerveTeleop extends LinearOpMode {
         Robot.init(hardwareMap);
 
         telemetry.addData("Status", "Initialized");
-        telemetry.addData("Heading from", Constants.HAS_ODOMETRY ? "OctoQuad" : "IMU");
+        telemetry.addData("Heading from", Constants.HAS_ODOMETRY ? "Odometry pods + IMU" : "IMU");
         if (Constants.MAX_DRIVE_POWER < 1) {
             telemetry.addData("WARNING", "drive power limited to %.0f%% (Constants.MAX_DRIVE_POWER)", Constants.MAX_DRIVE_POWER * 100);
         }

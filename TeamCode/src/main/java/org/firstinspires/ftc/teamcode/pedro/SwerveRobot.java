@@ -5,8 +5,6 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -66,9 +64,10 @@ public class SwerveRobot {
         pods = Constants.pods(hardwareMap);
         swerve = Constants.swerve(hardwareMap, pods);
 
-        imu = hardwareMap.get(IMU.class, "imu");
+        // The two-wheel localizer uses this same IMU for heading, set up with the same orientation
+        imu = hardwareMap.get(IMU.class, Constants.IMU_NAME);
         imu.initialize(new IMU.Parameters(
-                new RevHubOrientationOnRobot(LogoFacingDirection.LEFT, UsbFacingDirection.UP)));
+                new RevHubOrientationOnRobot(Constants.HUB_LOGO, Constants.HUB_USB)));
         imu.resetYaw();
 
         if (Constants.HAS_ODOMETRY) {

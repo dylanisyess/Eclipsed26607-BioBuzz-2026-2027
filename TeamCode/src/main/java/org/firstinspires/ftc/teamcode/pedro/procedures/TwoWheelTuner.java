@@ -13,6 +13,8 @@ import com.pedropathing.tuning.autotune.TuningOpMode;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
 import java.util.List;
 import java.util.function.Function;
 
@@ -32,15 +34,16 @@ public class TwoWheelTuner extends Procedure {
     @Override
     public void run() throws InterruptedException {
         Inputs setup = inputs("Setup", "Set encoder, IMU, and Control Hub orientation");
-        Inputs.Field<String> forwardPodName = setup.s("Forward Encoder Motor Name").withDefault("lf");
-        Inputs.Field<String> strafePodName = setup.s("Strafe Encoder Motor Name").withDefault("rr");
-        Inputs.Field<String> imuName = setup.s("IMU HardwareMap Name").withDefault("imu");
+        // Defaults come from Constants, so normally you just confirm them
+        Inputs.Field<String> forwardPodName = setup.s("Forward Encoder Motor Name").withDefault(Constants.FORWARD_POD);
+        Inputs.Field<String> strafePodName = setup.s("Strafe Encoder Motor Name").withDefault(Constants.STRAFE_POD);
+        Inputs.Field<String> imuName = setup.s("IMU HardwareMap Name").withDefault(Constants.IMU_NAME);
         Inputs.Field<RevHubOrientationOnRobot.LogoFacingDirection> logoDirection =
                 setup.e("Logo Facing Direction", RevHubOrientationOnRobot.LogoFacingDirection.class)
-                        .withDefault(RevHubOrientationOnRobot.LogoFacingDirection.UP);
+                        .withDefault(Constants.HUB_LOGO);
         Inputs.Field<RevHubOrientationOnRobot.UsbFacingDirection> usbDirection =
                 setup.e("USB Facing Direction", RevHubOrientationOnRobot.UsbFacingDirection.class)
-                        .withDefault(RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD);
+                        .withDefault(Constants.HUB_USB);
         awaitInputs(setup);
 
         Inputs resolution = inputs("Encoder Resolution Identification", "Set the exact distance you will push the robot in inches");

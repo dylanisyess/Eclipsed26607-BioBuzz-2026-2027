@@ -11,13 +11,16 @@ import com.pedropathing.revhub.drivetrains.CoaxialPod;
 import com.pedropathing.revhub.drivetrains.CoaxialPodConfig;
 import com.pedropathing.revhub.drivetrains.SwerveConfig;
 import com.pedropathing.revhub.drivetrains.SwervePod;
-import com.pedropathing.revhub.localizers.OctoQuadConfig;
-import com.pedropathing.revhub.localizers.OctoQuadLocalizer;
-import com.qualcomm.hardware.digitalchickenlabs.OctoQuad;
+import com.pedropathing.revhub.localizers.Encoder;
+import com.pedropathing.revhub.localizers.RevHubIMU;
+import com.pedropathing.revhub.localizers.TwoWheelConfig;
+import com.pedropathing.revhub.localizers.TwoWheelLocalizer;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.pedro.swerve.PositionServoPod;
 import org.firstinspires.ftc.teamcode.pedro.swerve.TeamSwerve;
 
@@ -172,27 +175,45 @@ public class Constants {
     }
 
     // ================= Odometry and path following =================
-    // Flip to true once the OctoQuad is installed and both the OctoQuad and Foresight tuners have been run
+    // Flip to true once both pods are installed and the Two Wheel and Foresight tuners have been run
     public static final boolean HAS_ODOMETRY = false;
 
-    /** Replace with the config the OctoQuad tuner prints. These are placeholders. */
-    public static OctoQuadConfig localizerConfig() {
-        return new OctoQuadConfig(c -> {
-            c.name.set("octoquad");
-            c.xPodPort.set(0);
-            c.yPodPort.set(1);
-            c.ticksPerUnit.set(505.316944406); // goBILDA 4-bar pod, ticks per inch
-            c.xPodOffset.set(0.0);
-            c.yPodOffset.set(0.0);
-            c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
-            c.yPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
-            c.globalDistanceUnit.set(DistanceUnit.INCH);
-            c.offsetUnits.set(DistanceUnit.INCH);
+    // Control Hub mounting, used by both the teleop IMU and the localizer so they always agree
+    public static final LogoFacingDirection HUB_LOGO = LogoFacingDirection.LEFT;
+    public static final UsbFacingDirection HUB_USB = UsbFacingDirection.UP;
+    public static final String IMU_NAME = "imu";
+
+    // Two goBILDA 4-bar pods, plugged into the ENCODER ports of the front drive motors.
+    // Pods are read through the motor names. The drive motors never use their own encoders,
+    // and the motor's direction setting doesn't affect the pod reading (Pedro's Encoder undoes it)
+    public static final String FORWARD_POD = FL_MOTOR; // measures forward/backward motion
+    public static final String STRAFE_POD = FR_MOTOR;  // measures left/right motion
+
+    // Copy these from the Two Wheel tuner's output. Until then they're placeholders
+    public static double FORWARD_TICKS_TO_INCHES = 1 / 505.316944406; // goBILDA 4-bar pod: 2000 ticks per rev, 32mm wheel
+    public static double STRAFE_TICKS_TO_INCHES = 1 / 505.316944406;
+    public static double FORWARD_POD_DIRECTION = Encoder.FORWARD; // Encoder.FORWARD or Encoder.REVERSE
+    public static double STRAFE_POD_DIRECTION = Encoder.FORWARD;
+    public static double FORWARD_POD_OFFSET = 0.0; // xPodOffset from the tuner, inches
+    public static double STRAFE_POD_OFFSET = 0.0;  // yPodOffset from the tuner, inches
+
+    public static TwoWheelConfig localizerConfig() {
+        return new TwoWheelConfig(c -> {
+            c.xPodName.set(FORWARD_POD);
+            c.yPodName.set(STRAFE_POD);
+            c.imuName.set(IMU_NAME);
+            c.xPodOffset.set(FORWARD_POD_OFFSET);
+            c.yPodOffset.set(STRAFE_POD_OFFSET);
+            c.forwardTicksToInches.set(FORWARD_TICKS_TO_INCHES);
+            c.strafeTicksToInches.set(STRAFE_TICKS_TO_INCHES);
+            c.xPodDirection.set(FORWARD_POD_DIRECTION);
+            c.yPodDirection.set(STRAFE_POD_DIRECTION);
+            c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(HUB_LOGO, HUB_USB)));
         });
     }
 
     public static Localizer localizer(HardwareMap hw) {
-        return new OctoQuadLocalizer(hw, localizerConfig());
+        return new TwoWheelLocalizer(hw, localizerConfig());
     }
 
     /**
