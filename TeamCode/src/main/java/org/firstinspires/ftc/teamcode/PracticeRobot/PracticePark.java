@@ -19,6 +19,8 @@ public class PracticePark extends LinearOpMode {
 
         waitForStart();
 
+        Robot.startAuto(PracticeRobot.START_FACING_DRIVER);
+
         sleep(500);
 
         Robot.driveDistance(this, 32);

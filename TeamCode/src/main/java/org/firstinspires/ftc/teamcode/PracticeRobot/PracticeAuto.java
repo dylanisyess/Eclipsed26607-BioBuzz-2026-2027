@@ -28,11 +28,11 @@ public class PracticeAuto extends LinearOpMode {
 
         waitForStart();
 
-        Robot.resetHeading();
+        Robot.startAuto(PracticeRobot.START_FACING_DRIVER);
 
         sleep(500);
 
-        Robot.driveDistance(this, 32);
+        Robot.driveDistance(this, 14);
 
         sleep(200);
 
@@ -42,13 +42,13 @@ public class PracticeAuto extends LinearOpMode {
 
         shoot();
 
-        sleep(500);
+        sleep(300);
 
-        Robot.turnToHeading(this, 45);
+        Robot.turnToHeading(this, 35);
 
         sleep(200);
 
-        Robot.driveDistance(this, 143);
+        Robot.driveDistance(this, 145);
 
         sleep(300);
 
@@ -90,18 +90,24 @@ public class PracticeAuto extends LinearOpMode {
         Robot.right.setPower(0);
     }
 
-    // Same steps as the teleop shooter states: back off, spin up, then feed
+    // Same steps and timings as the PracticeTeleop shooter states. Change both together
     private void shoot() {
-        Robot.shooter.setPower(-0.4);
-        sleep(1000);
-
+        // shooter: spin up with the servo down
+        Robot.shooterServo.setPosition(0.15);
         Robot.shooter.setVelocity(PracticeShooter.TARGET_VELOCITY);
-        sleep(2500);
+        sleep(3000);
 
+        // pre: raise the servo. The hub keeps holding the shooter velocity
+        Robot.shooterServo.setPosition(0.92);
+        sleep(500);
+
+        // intake: feed
         Robot.intake.setPower(0.3);
         sleep(4000);
 
+        // idle: everything off, servo back down
         Robot.intake.setPower(0);
         Robot.shooter.setPower(0);
+        Robot.shooterServo.setPosition(0.15);
     }
 }

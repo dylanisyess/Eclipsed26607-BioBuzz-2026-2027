@@ -9,10 +9,10 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 public class PracticeShooter {
     // Untuned estimates for a bare UltraPlanetary (2800 ticks/s with no load)
     // Replace these with the values from PracticeShooterTuner
-    public static final double P = 30;
-    public static final double F = 15;
-    public static final double TARGET_VELOCITY = 1900; // ticks per second
-//max = 2200 ticks / sec
+    public static final double P = 60;
+    public static final double F = 20;
+    public static final double TARGET_VELOCITY = 1000; // ticks per second
+//max = 1800 ticks / sec
     private DcMotorEx shooter;
 
     public void init(HardwareMap hwMap) {

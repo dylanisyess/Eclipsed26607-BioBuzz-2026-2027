@@ -23,7 +23,7 @@ public class PracticeTeleop extends LinearOpMode {
 
     enum shooterState {
         idle,
-        backwards,
+        pre,
         shooter,
         intake
     }
@@ -42,8 +42,8 @@ public class PracticeTeleop extends LinearOpMode {
         telemetry.update();
         waitForStart();
 
-        // Start with the robot's front facing away from the driver
-        Robot.resetHeading();
+        // Picks up the heading from auto if one just ran. Otherwise start with the robot's front facing away from the driver
+        Robot.startTeleop();
         Robot.runtime.reset();
 
         while (opModeIsActive()) {
@@ -51,6 +51,14 @@ public class PracticeTeleop extends LinearOpMode {
             x = gamepad1.left_stick_x;
             y = -gamepad1.left_stick_y;
             omega = -gamepad1.right_stick_x * TURN_SPEED;
+
+            if (gamepad1.x) {
+                Robot.intakeServo.setPosition(0.15);
+            }
+
+            if (gamepad1.b) {
+                Robot.intakeServo.setPosition(0.92);
+            }
 
             // Point the robot's front away from the driver and press back if field centric gets off
             if (gamepad1.back) {
@@ -67,7 +75,8 @@ public class PracticeTeleop extends LinearOpMode {
                 Robot.driveFieldCentric(x, y, omega);
             }
 
-            telemetry.addData("Heading", "%.1f deg", Robot.getHeading());
+            // 0 = robot's front away from the driver. Point it that way and press back if this is off
+            telemetry.addData("Field heading", "%.1f deg", Robot.getFieldHeading());
 
             if (target != null) {
                 C270.displayClusterTelemetry(target);
@@ -78,15 +87,9 @@ public class PracticeTeleop extends LinearOpMode {
 
             switch (currentState) {
                 case idle:
+                    Robot.shooterServo.setPosition(0.15);
                     Robot.shooter.setPower(0);
                     if (gamepad1.dpad_up) {
-                        time.reset();
-                        currentState = shooterState.backwards;
-                    }
-                    break;
-                case backwards:
-                    Robot.shooter.setPower(-0.4);
-                    if (time.seconds() >= 1) {
                         time.reset();
                         currentState = shooterState.shooter;
                     }
@@ -94,7 +97,14 @@ public class PracticeTeleop extends LinearOpMode {
                 case shooter:
                     Robot.shooter.setVelocity(PracticeShooter.TARGET_VELOCITY);
 //                    Robot.shooter.setPower(0.9);
-                    if (time.seconds() >= 2.5) {
+                    if (time.seconds() >= 3) {
+                        time.reset();
+                        currentState = shooterState.pre;
+                    }
+                    break;
+                case pre:
+                    Robot.shooterServo.setPosition(0.92);
+                    if (time.seconds() >= 0.5) {
                         time.reset();
                         currentState = shooterState.intake;
                     }

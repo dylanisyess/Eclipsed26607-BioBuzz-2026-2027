@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
 import com.qualcomm.robotcore.hardware.DcMotorSimple.Direction;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
@@ -34,8 +35,11 @@ public class PracticeRobot {
     private static final double WHEEL_DIAMETER = 9; // cm
     private static final double CM_PER_TICK = Math.PI * WHEEL_DIAMETER / TICKS_PER_WHEEL_REV;
 
-    // The left encoder counts down on positive power. Flip this if driveDistance runs until it times out
-    private static final double LEFT_ENCODER_DIRECTION = -1;
+    // Each side's distance must go UP when the robot drives with positive power. Check both with
+    // PracticeDriveTuner: push the robot and the left and right distances should change the same way.
+    // Flip whichever one doesn't
+    private static final double LEFT_ENCODER_DIRECTION = 1;
+    private static final double RIGHT_ENCODER_DIRECTION = 1;
 
     // Flip this if the robot spins away from the target heading
     private static final double TURN_DIRECTION = 1;
@@ -58,6 +62,17 @@ public class PracticeRobot {
     // Stops it flipping back and forth when the stick points straight out the robot's side
     private static final double FIELD_REVERSE_HYSTERESIS = 20; // deg
 
+    // Which way the robot's front (the end teleop drives toward) faces when an auto starts, measured like
+    // the IMU, counterclockwise positive. Teleop's field centric starts from this plus however far the auto turned.
+    // Pass one of these to startAuto
+    public static final double START_FACING_DRIVER = 180; // deg
+    public static final double START_FACING_AWAY = 0;     // deg
+
+    // Handed from auto to teleop. Static fields keep their value between OpModes until the
+    // Robot Controller app restarts
+    private static boolean autoHeadingSaved = false;
+    private static double autoEndHeading = 0; // field heading, 0 = front away from the driver
+
     // The last number is the lowest power that still moves the robot. Too low and it stops short,
     // too high and it rocks back and forth at the end
     private final PID alignPID = new PID(0.025, 0, 0, 0.35);
@@ -65,8 +80,13 @@ public class PracticeRobot {
     private final PID drivePID = new PID(0.015, 0, 0, 0.3);
 
     public DcMotor left, right, intake;
+    public Servo shooterServo, intakeServo;
     private IMU imu;
     private double targetHeading;
+    private boolean inAuto = false;
+    private double autoStartHeading = 0;
+    // Added to the IMU heading for field centric only. Auto's turns use the plain IMU heading
+    private double fieldHeadingOffset = 0;
     private boolean fieldReversed;
     private boolean fieldStickIdle = true;
 
@@ -81,6 +101,8 @@ public class PracticeRobot {
         left = hardwareMap.get(DcMotor.class, "left");
         right = hardwareMap.get(DcMotor.class, "right");
         intake = hardwareMap.get(DcMotor.class, "intake");
+        shooterServo = hardwareMap.get(Servo.class, "shooterServo");
+        intakeServo = hardwareMap.get(Servo.class, "intakeServo");
         shooter.init(hardwareMap);
         motors = Arrays.asList(left, right);
 
@@ -98,15 +120,49 @@ public class PracticeRobot {
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(LogoFacingDirection.UP, UsbFacingDirection.LEFT)));
     }
 
-    // Call right after waitForStart so heading 0 is the way the robot starts
+    // Heading 0 becomes the way the robot faces now. In teleop this also makes the robot's
+    // current front "away from the driver" for field centric
     public void resetHeading() {
         imu.resetYaw();
         targetHeading = 0;
+        fieldHeadingOffset = 0;
     }
 
-    // Degrees, counterclockwise is positive
+    // Call right after waitForStart in every auto (in place of resetHeading), with the way the robot's
+    // front faces at the start: START_FACING_DRIVER or START_FACING_AWAY.
+    // From here on the heading is saved for teleop every time it's read
+    public void startAuto(double startHeading) {
+        resetHeading();
+        autoStartHeading = startHeading;
+        inAuto = true;
+        getHeading();
+    }
+
+    // Call right after waitForStart in teleop. If an auto ran since the last teleop, field centric
+    // carries on from where the auto left the robot. Otherwise the robot's front starts as away from the driver
+    public void startTeleop() {
+        resetHeading();
+        if (autoHeadingSaved) {
+            fieldHeadingOffset = autoEndHeading;
+            // Only used once, so a later teleop without an auto before it starts fresh
+            autoHeadingSaved = false;
+        }
+    }
+
+    // Degrees since resetHeading, counterclockwise is positive
     public double getHeading() {
-        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        if (inAuto) {
+            // Saved on every read, so it's still right if the auto gets stopped partway through
+            autoEndHeading = AngleUnit.normalizeDegrees(autoStartHeading + heading);
+            autoHeadingSaved = true;
+        }
+        return heading;
+    }
+
+    // Degrees, 0 = robot's front away from the driver, counterclockwise is positive
+    public double getFieldHeading() {
+        return AngleUnit.normalizeDegrees(getHeading() + fieldHeadingOffset);
     }
 
     public double getLeftDistance() {
@@ -114,7 +170,7 @@ public class PracticeRobot {
     }
 
     public double getRightDistance() {
-        return right.getCurrentPosition() * CM_PER_TICK;
+        return RIGHT_ENCODER_DIRECTION * right.getCurrentPosition() * CM_PER_TICK;
     }
 
     private double getHeadingError() {
@@ -135,7 +191,7 @@ public class PracticeRobot {
     // Field centric teleop for a tank chassis. It can't strafe, so it turns to face the way the stick points
     // and drives that way, front first or back first, whichever is closer. Driving slows down the further off
     // it's pointing so it doesn't swing wide. x and y are the stick with right and up positive, away from the
-    // driver is the way the robot faced at resetHeading. turn spins in place (counterclockwise positive)
+    // driver is set by startTeleop/resetHeading. turn spins in place (counterclockwise positive)
     // and only works while the stick is centered
     public void driveFieldCentric(double x, double y, double turn) {
         double magnitude = Math.min(1, Math.hypot(x, y));
@@ -148,7 +204,7 @@ public class PracticeRobot {
 
         // Same as the IMU, 0 is away from the driver and counterclockwise is positive
         double stickHeading = Math.toDegrees(Math.atan2(-x, y));
-        double frontError = AngleUnit.normalizeDegrees(stickHeading - getHeading());
+        double frontError = AngleUnit.normalizeDegrees(stickHeading - getFieldHeading());
         double backError = AngleUnit.normalizeDegrees(frontError + 180);
 
         if (fieldStickIdle) {
@@ -200,14 +256,14 @@ public class PracticeRobot {
     public void driveDistance(LinearOpMode opMode, double distance) {
         drivePID.reset();
 
-        // Left encoder only, the right motor's encoder is broken. The IMU keeps both sides going the same distance.
-        // Once it's replaced, go back to averaging (left + right) / 2
+        // Average of both sides, so a little wheel slip on one side doesn't throw the distance off
         double leftStart = getLeftDistance();
+        double rightStart = getRightDistance();
         ElapsedTime timeout = new ElapsedTime();
         ElapsedTime settled = new ElapsedTime();
 
         while (opMode.opModeIsActive() && timeout.seconds() < DRIVE_TIMEOUT && settled.seconds() < SETTLE_TIME) {
-            double traveled = getLeftDistance() - leftStart;
+            double traveled = ((getLeftDistance() - leftStart) + (getRightDistance() - rightStart)) / 2;
             double error = distance - traveled;
             double power = Range.clip(drivePID.calculate(error), -DRIVE_MAX_POWER, DRIVE_MAX_POWER);
 
@@ -219,6 +275,14 @@ public class PracticeRobot {
             } else {
                 setDrivePower(0, 0);
             }
+
+            // This loop blocks the OpMode's own loop, so show progress from here
+            opMode.telemetry.addData("Driving", "%.1f / %.1f cm", traveled, distance);
+            opMode.telemetry.addData("Left", "%.1f cm", getLeftDistance() - leftStart);
+            opMode.telemetry.addData("Right", "%.1f cm", getRightDistance() - rightStart);
+            opMode.telemetry.addData("Power", "%.2f", power);
+            opMode.telemetry.addData("Time", "%.1f / %.0f s", timeout.seconds(), DRIVE_TIMEOUT);
+            opMode.telemetry.update();
         }
 
         setDrivePower(0, 0);

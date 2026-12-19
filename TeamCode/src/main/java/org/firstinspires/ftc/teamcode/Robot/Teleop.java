@@ -9,7 +9,7 @@ import org.firstinspires.ftc.teamcode.Robot.swerve.SwerveModule;
 import org.firstinspires.ftc.teamcode.util.C270;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 
-@TeleOp(name="teleop", group="Linear OpMode")
+@TeleOp(name="OLDteleop", group="Linear OpMode")
 
 public class Teleop extends LinearOpMode {
     private static final String ALLIANCE = "RED"; // "RED" or "BLUE"
