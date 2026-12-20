@@ -11,7 +11,7 @@ public class PracticeShooter {
     // Replace these with the values from PracticeShooterTuner
     public static final double P = 60;
     public static final double F = 20;
-    public static final double TARGET_VELOCITY = 1000; // ticks per second
+    public static final double TARGET_VELOCITY = 950; // ticks per second
 //max = 1800 ticks / sec
     private DcMotorEx shooter;
 

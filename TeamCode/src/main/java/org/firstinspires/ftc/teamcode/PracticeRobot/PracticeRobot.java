@@ -6,6 +6,7 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotor.RunMode;
 import com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior;
@@ -80,7 +81,8 @@ public class PracticeRobot {
     private final PID drivePID = new PID(0.015, 0, 0, 0.3);
 
     public DcMotor left, right, intake;
-    public Servo shooterServo, intakeServo;
+    public Servo shooterServo;
+    public CRServo intakeServo;
     private IMU imu;
     private double targetHeading;
     private boolean inAuto = false;
@@ -102,7 +104,7 @@ public class PracticeRobot {
         right = hardwareMap.get(DcMotor.class, "right");
         intake = hardwareMap.get(DcMotor.class, "intake");
         shooterServo = hardwareMap.get(Servo.class, "shooterServo");
-        intakeServo = hardwareMap.get(Servo.class, "intakeServo");
+        intakeServo = hardwareMap.get(CRServo.class, "intakeServo");
         shooter.init(hardwareMap);
         motors = Arrays.asList(left, right);
 

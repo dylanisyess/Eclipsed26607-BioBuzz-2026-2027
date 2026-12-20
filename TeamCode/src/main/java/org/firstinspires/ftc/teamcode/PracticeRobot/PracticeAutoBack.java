@@ -32,9 +32,23 @@ public class PracticeAutoBack extends LinearOpMode {
 
         sleep(500);
 
-        Robot.driveDistance(this, 14);
+        Robot.driveDistance(this, 6);
+        Robot.intakeServo.setPower(1);
 
-        sleep(15000);
+        sleep(200);
+
+        alignWithCamera();
+
+        sleep(100);
+        Robot.intakeServo.setPower(0);
+        sleep(100);
+        Robot.driveDistance(this, 7);
+        sleep(100);
+        Robot.intake.setPower(1);
+        sleep(500);
+        Robot.intake.setPower(0);
+
+        sleep(11000);
 
         shoot();
 

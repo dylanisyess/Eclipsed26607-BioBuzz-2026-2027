@@ -16,7 +16,7 @@ public class PracticeTeleop extends LinearOpMode {
     private final C270 C270 = new C270();
 
     // Spin in place speed for the right stick
-    private static final double TURN_SPEED = 0.6;
+    private static final double TURN_SPEED = 1;
 
     double x, y, omega, intakePower;
 
@@ -53,11 +53,11 @@ public class PracticeTeleop extends LinearOpMode {
             omega = -gamepad1.right_stick_x * TURN_SPEED;
 
             if (gamepad1.x) {
-                Robot.intakeServo.setPosition(0.15);
+                Robot.intakeServo.setPower(1);
             }
 
             if (gamepad1.b) {
-                Robot.intakeServo.setPosition(0.92);
+                Robot.intakeServo.setPower(0);
             }
 
             // Point the robot's front away from the driver and press back if field centric gets off
@@ -133,6 +133,16 @@ public class PracticeTeleop extends LinearOpMode {
 
             if (gamepad1.dpad_down) {
                 currentState = shooterState.idle;
+            }
+
+            if (gamepad1.right_bumper) {
+                intakePower = -1;
+                Robot.shooter.setPower(-1);
+            }
+
+            if (gamepad1.left_bumper) {
+                intakePower = 0;
+                Robot.shooter.setPower(0);
             }
 
             telemetry.addData("Shooter velocity", "%.0f / %.0f ticks/s", Robot.shooter.getVelocity(), PracticeShooter.TARGET_VELOCITY);

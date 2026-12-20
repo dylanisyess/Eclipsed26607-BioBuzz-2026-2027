@@ -36,10 +36,11 @@ public class Constants {
     // Distance from robot center to each pod, in inches. Wheel centers are 200mm x 200mm apart (L and W in Robot.java)
     public static final double POD_FORWARD = 3.94;
     public static final double POD_RIGHT = 3.94;
-    // Pedro's swerve math works out to +x = forward, +y = RIGHT for pod offsets.
-    // Check with SwerveCalibration's turn test: the wheels should make a circle.
-    // If they make an X instead, flip this to -1
-    public static final double POD_Y_SIGN = -1;
+    // Pedro's swerve math works out to +x = forward, +y = RIGHT for pod offsets, so this should stay 1.
+    // If the turn test makes an X instead of a circle, the steering turns the wrong way: fix
+    // SERVO_POSITION_SIGN (or STEER_DIRECTION / ENCODER_REVERSED for continuous rotation) instead.
+    // Flipping this hides the problem for turning but leaves strafing mirrored
+    public static final double POD_Y_SIGN = 1;
 
     // Steering controller. Error is in RADIANS (90 degrees = 1.57)
     // kS = smallest power that makes the servo move. Only applied outside Pedro's 2 degree deadband
@@ -51,13 +52,17 @@ public class Constants {
     public static double ENCODER_MIN_VOLTS = 0.0;
     public static double ENCODER_MAX_VOLTS = 3.3;
     // false if the raw angle goes UP when you turn a wheel clockwise (looking down from above)
-    public static boolean ENCODER_REVERSED = true;
+    // Check in PositionSwerveCalibration: "cmd" and "enc" must match. If enc is the mirror of cmd
+    // (cmd 45, enc -45), flip this and redo the offsets. A mirrored encoder cuts drive power to zero when turning
+    public static boolean ENCODER_REVERSED = false;
 
-    // Raw angle in radians when each wheel points straight forward. SwerveCalibration shows the value to copy
-    public static double FL_OFFSET_RAD = 5.0589;
-    public static double FR_OFFSET_RAD = 0.1260;
-    public static double BL_OFFSET_RAD = 0.4379;
-    public static double BR_OFFSET_RAD = 0.3732;
+    // Raw angle in radians when each wheel points straight forward. SwerveCalibration shows the value to copy.
+    // These depend on ENCODER_REVERSED: flipping it moves every offset by PI (these were 5.0589, 0.1260,
+    // 0.4379, 0.3732 with ENCODER_REVERSED = true)
+    public static double FL_OFFSET_RAD = 1.9173;
+    public static double FR_OFFSET_RAD = 3.2676;
+    public static double BL_OFFSET_RAD = 3.5795;
+    public static double BR_OFFSET_RAD = 3.5148;
 
     // Drive motor directions, copied from Robot.java. Flip one if that wheel spins backwards in the forward test
     public static Direction FL_DRIVE = Direction.REVERSE;
@@ -115,7 +120,7 @@ public class Constants {
     // Caps every drive motor's power (0 to 1), in teleop, calibration and auto. Steering isn't affected.
     // Lower it to go easy on the gears while testing. Set to 1 for competition and before running the
     // Pedro tuners, or they'll measure a slower robot than you really have
-    public static double MAX_DRIVE_POWER = 0.7;
+    public static double MAX_DRIVE_POWER = 1.0;
 
     /** Swerve built from pods you already made. Use this when you also need the pods (calibration). */
     public static TeamSwerve swerve(HardwareMap hw, SwervePod[] pods) {
@@ -131,7 +136,9 @@ public class Constants {
 
     // From PositionSwerveCalibration
     public static double SERVO_RANGE_DEG = 300;   // wheel degrees from servo position 0 to 1
-    public static double SERVO_POSITION_SIGN = 1; // +1 if raising the position turns the wheel counterclockwise (looking down)
+    // +1 if raising the position turns the wheel counterclockwise (looking down), -1 if clockwise.
+    // Wrong sign = left and right mirrored: strafing goes the wrong way and the turn test makes an X
+    public static double SERVO_POSITION_SIGN = -1;
     public static double FL_FORWARD_POSITION = 0.279; // servo position that points each wheel straight forward
     public static double FR_FORWARD_POSITION = 0.532;
     public static double BL_FORWARD_POSITION = 0.585;

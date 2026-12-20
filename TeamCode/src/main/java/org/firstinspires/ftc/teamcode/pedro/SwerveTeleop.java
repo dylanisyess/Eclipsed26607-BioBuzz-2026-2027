@@ -54,10 +54,10 @@ public class SwerveTeleop extends LinearOpMode {
                     break;
             }
 
-            // Pedro: +forward, +left, +counterclockwise
+            // Pedro: +forward, +left, +counterclockwise. Sticks read +x to the right and +y down, so all three flip
             Robot.drive(
                     -gamepad1.left_stick_y * speed,
-                    gamepad1.left_stick_x * speed,
+                    -gamepad1.left_stick_x * speed,
                     -gamepad1.right_stick_x * speed);
 
             // dpad up: shoot (back off, spin up, feed). dpad down: cancel

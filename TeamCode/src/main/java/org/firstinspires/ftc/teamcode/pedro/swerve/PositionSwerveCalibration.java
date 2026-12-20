@@ -25,7 +25,7 @@ import java.util.List;
  * Driving tests (hold):
  *   a              forward. All wheels straight and spinning forward
  *   b              strafe left. All wheels sideways
- *   right bumper   turn left. Wheels should make a circle (if they make an X, flip POD_Y_SIGN)
+ *   right bumper   turn left. Wheels should make a circle (if they make an X, flip SERVO_POSITION_SIGN)
  *   left bumper    X-lock
  *
  * Angles on screen are degrees from straight forward, counterclockwise positive.
