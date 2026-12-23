@@ -61,10 +61,16 @@ public class PositionServoPod implements SwervePod {
     private final Servo steer;
     private final AnalogInput encoder;
 
+    // Two choices this close (in servo position) count as a tie. 0.01 is 3 degrees with a 300 degree servo
+    private static final double TIE_TOLERANCE = 0.01;
+
     private double commandedPosition;
     private boolean hasCommanded = false;
     private boolean flipped = false;
     private double lastDrivePower = 0;
+    private double lastAlignment = 1;
+    // Encoder angle Pedro just read through getAngle(), reused by move() so each loop reads it once
+    private double cachedEncoderAngle = Double.NaN;
 
     public PositionServoPod(HardwareMap hardwareMap, Config config) {
         this.config = config;
@@ -79,8 +85,10 @@ public class PositionServoPod implements SwervePod {
         steer = hardwareMap.get(Servo.class, config.servoName);
         encoder = hardwareMap.get(AnalogInput.class, config.encoderName);
 
-        // The servo isn't sent anything until the first move() after start, so nothing moves during init
-        commandedPosition = config.forwardPosition;
+        // The servo isn't sent anything until the first move() after start, so nothing moves during init.
+        // Start from where the encoder says the servo really is (the last OpMode may have left the wheel
+        // sideways), so the first move picks the closest way to the target
+        commandedPosition = config.useEncoder ? positionFromEncoder() : config.forwardPosition;
     }
 
     @Override
@@ -96,7 +104,9 @@ public class PositionServoPod implements SwervePod {
     /** Wheel angle in Pedro's wheel frame (forward = PI/2). */
     @Override
     public double getAngle() {
-        return config.useEncoder ? getEncoderWheelAngleRad() : getCommandedWheelAngleRad();
+        if (!config.useEncoder) return getCommandedWheelAngleRad();
+        cachedEncoderAngle = getEncoderWheelAngleRad();
+        return cachedEncoderAngle;
     }
 
     /** getAngle() already uses Pedro's wheel frame, so nothing to convert. */
@@ -112,7 +122,10 @@ public class PositionServoPod implements SwervePod {
             double fromForward = Angle.normalizeSigned(targetAngleRad - Math.PI / 2);
 
             // Try the target and the target +/- 180 (with the drive reversed), and keep whichever
-            // one the servo can reach that's closest to where it is now
+            // one the servo can reach that's closest to where it is now.
+            // On a tie (a 90 degree turn, like starting a strafe) every pod picks the higher position,
+            // so they all turn the same way. Otherwise rounding picks a direction per pod, some turn
+            // left and some right, and they twist the robot until they finish turning
             double bestPosition = Double.NaN;
             boolean bestFlipped = false;
             double bestDistance = Double.MAX_VALUE;
@@ -121,7 +134,8 @@ public class PositionServoPod implements SwervePod {
                 if (position < config.margin || position > 1 - config.margin) continue;
 
                 double distance = Math.abs(position - commandedPosition);
-                if (distance < bestDistance) {
+                boolean tie = Math.abs(distance - bestDistance) <= TIE_TOLERANCE;
+                if ((!tie && distance < bestDistance) || (tie && position > bestPosition)) {
                     bestDistance = distance;
                     bestPosition = position;
                     bestFlipped = halfTurns % 2 != 0;
@@ -134,7 +148,19 @@ public class PositionServoPod implements SwervePod {
             }
         }
 
-        lastDrivePower = flipped ? -drivePower : drivePower;
+        // Hold back this wheel's power until it points where it's going. Pedro only scales by the
+        // average of all four, so one wheel still mid-turn would otherwise push the robot sideways or
+        // spin it. Squared cosine: about 88% at 20 degrees off, 50% at 45, nothing at 90
+        lastAlignment = 1;
+        if (config.useEncoder && drivePower != 0) {
+            double encoderAngle = Double.isNaN(cachedEncoderAngle) ? getEncoderWheelAngleRad() : cachedEncoderAngle;
+            double error = Angle.smallestDifference(encoderAngle, getCommandedWheelAngleRad());
+            double cos = Math.max(0, Math.cos(error));
+            lastAlignment = cos * cos;
+        }
+        cachedEncoderAngle = Double.NaN;
+
+        lastDrivePower = (flipped ? -drivePower : drivePower) * lastAlignment;
         drive.setPower(lastDrivePower);
     }
 
@@ -154,6 +180,7 @@ public class PositionServoPod implements SwervePod {
         map.put("servoPosition", commandedPosition);
         map.put("flipped", flipped);
         map.put("drivePower", lastDrivePower);
+        map.put("alignment", lastAlignment);
         map.put("commandedAngleDeg", Math.toDegrees(getCommandedWheelAngleRad()));
         map.put("encoderAngleDeg", Math.toDegrees(getEncoderWheelAngleRad()));
         return map;
@@ -201,5 +228,19 @@ public class PositionServoPod implements SwervePod {
     private double positionFor(double fromForwardRad) {
         return config.forwardPosition
                 + config.positionSign * Math.toDegrees(fromForwardRad) / config.rangeDeg;
+    }
+
+    /**
+     * Servo position matching the wheel angle the encoder reads now. The servo covers less than a
+     * full turn, so each wheel angle has at most one position. Falls back to forward if the wheel is
+     * somewhere the servo can't reach (pushed there by hand, say).
+     */
+    private double positionFromEncoder() {
+        double fromForward = Angle.normalizeSigned(getEncoderWheelAngleRad() - Math.PI / 2);
+        for (int turns = -1; turns <= 1; turns++) {
+            double position = positionFor(fromForward + turns * 2 * Math.PI);
+            if (position >= 0 && position <= 1) return position;
+        }
+        return config.forwardPosition;
     }
 }

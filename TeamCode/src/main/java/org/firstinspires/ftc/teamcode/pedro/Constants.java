@@ -197,12 +197,12 @@ public class Constants {
     public static final String STRAFE_POD = FR_MOTOR;  // measures left/right motion
 
     // Copy these from the Two Wheel tuner's output. Until then they're placeholders
-    public static double FORWARD_TICKS_TO_INCHES = 1 / 505.316944406; // goBILDA 4-bar pod: 2000 ticks per rev, 32mm wheel
-    public static double STRAFE_TICKS_TO_INCHES = 1 / 505.316944406;
+    public static double FORWARD_TICKS_TO_INCHES = 0.0019722003548789772; //1 / 505.316944406; // goBILDA 4-bar pod: 2000 ticks per rev, 32mm wheel
+    public static double STRAFE_TICKS_TO_INCHES = 0.0019629713723787554; // 1 / 509.43177983700616;
     public static double FORWARD_POD_DIRECTION = Encoder.FORWARD; // Encoder.FORWARD or Encoder.REVERSE
     public static double STRAFE_POD_DIRECTION = Encoder.FORWARD;
-    public static double FORWARD_POD_OFFSET = 0.0; // xPodOffset from the tuner, inches
-    public static double STRAFE_POD_OFFSET = 0.0;  // yPodOffset from the tuner, inches
+    public static double FORWARD_POD_OFFSET = 1.0698589779929748; // xPodOffset from the tuner, inches
+    public static double STRAFE_POD_OFFSET = 0.5307333433460371;  // yPodOffset from the tuner, inches
 
     public static TwoWheelConfig localizerConfig() {
         return new TwoWheelConfig(c -> {
